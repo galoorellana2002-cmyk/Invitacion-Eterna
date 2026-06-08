@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Raleway:wght@100;200;300;400&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #06050a;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  font-family: 'Raleway', sans-serif;
+  overflow-y: auto;
+  padding: 40px 16px;
+}
+
+canvas#bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.envelope-wrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.envelope {
+  width: 100%;
+  max-width: 420px;
+  position: relative;
+  cursor: pointer;
+  animation: floatIn 1.4s cubic-bezier(0.22,1,0.36,1) both;
+}
+
+@keyframes floatIn {
+  from { opacity: 0; transform: translateY(40px) scale(0.94); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.env-body {
+  width: 100%;
+  height: 240px;
+  background: linear-gradient(170deg, #180d1a 0%, #0e0810 100%);
+  border: 1px solid rgba(180,80,130,0.2);
+  border-radius: 2px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: box-shadow 0.4s ease;
+}
+
+.env-body:hover { box-shadow: 0 0 60px rgba(160,60,110,0.18); }
+
+.env-seal {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  border: 1px solid rgba(180,80,130,0.35);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  color: rgba(200,100,145,0.7);
+  background: rgba(180,60,110,0.07);
+  transition: all 0.4s ease;
+  position: relative; z-index: 2;
+}
+
+.env-body:hover .env-seal {
+  border-color: rgba(200,100,145,0.6);
+  color: #e890b8;
+  background: rgba(180,60,110,0.14);
+  transform: scale(1.06) rotate(-4deg);
+}
+
+.env-flap {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 120px;
+  background: linear-gradient(175deg, #1c0f20 0%, #110b16 100%);
+  border-bottom: 1px solid rgba(180,80,130,0.15);
+  clip-path: polygon(0 0, 100% 0, 50% 70%);
+  transform-origin: top center;
+  transition: transform 0.7s cubic-bezier(0.22,1,0.36,1);
+  z-index: 3;
+}
+
+.env-hint {
+  position: absolute;
+  bottom: 14px;
+  font-size: 9px;
+  letter-spacing: 3.5px;
+  text-transform: uppercase;
+  color: rgba(180,90,130,0.4);
+  font-weight: 200;
+  animation: pulse 2.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,100% { opacity: 0.4; }
+  50%      { opacity: 0.8; }
+}
+
+.card {
+  display: none;
+  width: 100%;
+  background: linear-gradient(155deg, #120a18 0%, #0a060e 60%, #130b18 100%);
+  border: 1px solid rgba(180,80,130,0.18);
+  border-radius: 2px;
+  padding: 48px 40px 44px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  animation: cardReveal 0.9s cubic-bezier(0.22,1,0.36,1) both;
+}
+
+@keyframes cardReveal {
+  from { opacity: 0; transform: scale(0.95) translateY(16px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: -100px; right: -100px;
+  width: 260px; height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(160,50,100,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.corner { position: absolute; width: 20px; height: 20px; border-color: rgba(180,80,130,0.25); border-style: solid; }
+.corner.tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+.corner.tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
+.corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
+.corner.br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
+
+.for-label {
+  font-size: 9px;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  color: rgba(180,90,130,0.45);
+  font-weight: 200;
+  margin-bottom: 8px;
+  animation: fadeUp 0.7s 0.2s both;
+}
+
+.name {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 48px;
+  font-weight: 400;
+  color: #f0d8e8;
+  line-height: 1.1;
+  margin-bottom: 4px;
+  animation: fadeUp 0.7s 0.3s both;
+  text-shadow: 0 0 40px rgba(200,80,140,0.15);
+}
+
+.rule {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  margin: 18px 0;
+  animation: fadeUp 0.7s 0.4s both;
+}
+.rule span { flex:1; height: 1px; background: linear-gradient(90deg, transparent, rgba(180,80,130,0.3)); }
+.rule span.r { background: linear-gradient(90deg, rgba(180,80,130,0.3), transparent); }
+.rule .glyph { font-size: 13px; color: rgba(200,90,140,0.55); }
+
+.message {
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 15.5px;
+  line-height: 1.95;
+  color: rgba(235,200,220,0.68);
+  margin-bottom: 32px;
+  animation: fadeUp 0.7s 0.5s both;
+  position: relative; z-index: 1;
+}
+
+.message strong {
+  font-weight: 700;
+  color: rgba(240,210,230,0.9);
+  font-style: normal;
+}
+
+.itinerary {
+  border-top: 1px solid rgba(180,80,130,0.1);
+  padding-top: 24px;
+  margin-bottom: 30px;
+  animation: fadeUp 0.7s 0.6s both;
+  position: relative; z-index: 1;
+}
+
+.itin-title {
+  font-size: 8px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(180,90,130,0.35);
+  font-weight: 200;
+  margin-bottom: 16px;
+}
+
+.itin-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(180,80,130,0.06);
+}
+.itin-row:last-child { border-bottom: none; }
+
+.itin-icon { font-size: 13px; opacity: 0.5; min-width: 18px; }
+
+.itin-text {
+  font-family: 'Playfair Display', serif;
+  font-size: 13.5px;
+  color: rgba(230,190,215,0.7);
+  text-align: left; flex: 1;
+}
+
+.itin-time {
+  font-size: 8.5px;
+  letter-spacing: 1.8px;
+  color: rgba(180,90,130,0.35);
+  font-weight: 200;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.cta-wrap {
+  animation: fadeUp 0.7s 0.8s both;
+  position: relative; z-index: 1;
+}
+
+.cta {
+  display: inline-block;
+  padding: 14px 48px;
+  border: 1px solid rgba(180,80,130,0.3);
+  color: rgba(220,140,175,0.8);
+  font-family: 'Raleway', sans-serif;
+  font-weight: 200;
+  font-size: 9px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  background: transparent;
+  transition: all 0.5s ease;
+  position: relative; overflow: hidden;
+}
+
+.cta::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: rgba(180,60,110,0.06);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s ease;
+}
+
+.cta:hover::before { transform: scaleX(1); }
+.cta:hover {
+  border-color: rgba(200,100,145,0.55);
+  color: #f0c0d8;
+  letter-spacing: 5px;
+}
+
+.closing {
+  margin-top: 24px;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-size: 12px;
+  color: rgba(180,100,140,0.3);
+  animation: fadeUp 0.7s 0.9s both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="envelope-wrap">
+  <div class="envelope" id="envelope" onclick="openEnvelope()">
+    <div class="env-body">
+      <div class="env-flap" id="flap"></div>
+      <div class="env-seal">✦</div>
+      <p class="env-hint">Toca para abrir</p>
+    </div>
+  </div>
+
+  <div class="card" id="card">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <p class="for-label">Para</p>
+    <h1 class="name">Estefany</h1>
+
+    <div class="rule">
+      <span></span>
+      <span class="glyph">✦</span>
+      <span class="r"></span>
+    </div>
+
+    <p class="message">
+      Quiero verte cuando llegues.<br>
+      Han sido semanas largas <strong>sin ti</strong> —<br>
+      lo primero que quiero es abrazarte,<br>
+      sentir que ya estás conmigo.<br><br>
+      <strong>Te quiero mucho, mi bebé.</strong><br>
+      Espero verte pronto.
+    </p>
+
+    <div class="itinerary">
+      <p class="itin-title">El día que te espera</p>
+      <div class="itin-row">
+        <span class="itin-icon">☕</span>
+        <span class="itin-text">Café y el desayuno que mereces</span>
+        <span class="itin-time">a tu hora</span>
+      </div>
+      <div class="itin-row">
+        <span class="itin-icon">🎬</span>
+        <span class="itin-text">Cine — la película es tu elección</span>
+        <span class="itin-time">tú decides</span>
+      </div>
+      <div class="itin-row">
+        <span class="itin-icon">🌙</span>
+        <span class="itin-text">Pasear sin rumbo, contigo</span>
+        <span class="itin-time">sin prisa</span>
+      </div>
+      <div class="itin-row">
+        <span class="itin-icon">🕯</span>
+        <span class="itin-text">Cena tranquila — solo nosotros dos</span>
+        <span class="itin-time">cuando quieras</span>
+      </div>
+    </div>
+
+    <div class="cta-wrap">
+      <button class="cta" onclick="accept()">Acepto ♡</button>
+    </div>
+
+    <p class="closing">Una invitación que no caduca.</p>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('bg');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const stars = Array.from({ length: 80 }, () => ({
+  x: Math.random() * window.innerWidth,
+  y: Math.random() * window.innerHeight,
+  r: 0.4 + Math.random() * 1.2,
+  alpha: 0.1 + Math.random() * 0.35,
+  speed: 0.003 + Math.random() * 0.006,
+  phase: Math.random() * Math.PI * 2
+}));
+
+const embers = Array.from({ length: 18 }, () => ({
+  x: Math.random() * window.innerWidth,
+  y: window.innerHeight + 10,
+  size: 1.5 + Math.random() * 2.5,
+  vy: -(0.3 + Math.random() * 0.7),
+  vx: (Math.random() - 0.5) * 0.4,
+  alpha: 0.2 + Math.random() * 0.3,
+  life: Math.random()
+}));
+
+let t = 0;
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  t += 0.012;
+  stars.forEach(s => {
+    const a = s.alpha * (0.6 + 0.4 * Math.sin(t * s.speed * 60 + s.phase));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(220,160,200,${a})`;
+    ctx.fill();
+  });
+  embers.forEach(e => {
+    e.y += e.vy; e.x += e.vx; e.life -= 0.003;
+    if (e.life <= 0 || e.y < -10) {
+      e.x = Math.random() * canvas.width;
+      e.y = canvas.height + 10;
+      e.life = 0.8 + Math.random() * 0.2;
+    }
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.size * e.life, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(200,80,130,${e.alpha * e.life})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+
+function openEnvelope() {
+  const flap = document.getElementById('flap');
+  const envelope = document.getElementById('envelope');
+  const card = document.getElementById('card');
+
+  flap.style.transform = 'rotateX(180deg)';
+  flap.style.transition = 'transform 0.6s cubic-bezier(0.22,1,0.36,1)';
+
+  setTimeout(() => {
+    envelope.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    envelope.style.opacity = '0';
+    envelope.style.transform = 'scale(0.88) translateY(10px)';
+  }, 400);
+
+  setTimeout(() => {
+    envelope.style.display = 'none';
+    card.style.display = 'block';
+    for (let i = 0; i < 8; i++) setTimeout(spawnHeart, i * 120);
+  }, 900);
+}
+
+function accept() {
+  const btn = document.querySelector('.cta');
+  btn.textContent = '¡Ya quiero verte! ♡';
+  btn.style.borderColor = 'rgba(200,100,145,0.7)';
+  btn.style.color = '#f5c0d8';
+  btn.style.letterSpacing = '3px';
+  for (let i = 0; i < 16; i++) setTimeout(spawnHeart, i * 90);
+}
+
+function spawnHeart() {
+  const h = document.createElement('div');
+  h.textContent = Math.random() > 0.5 ? '♡' : '✦';
+  const size = 10 + Math.random() * 16;
+  const left = 20 + Math.random() * 60;
+  const dur = 2.5 + Math.random() * 1.5;
+  h.style.cssText = `position:fixed;font-size:${size}px;color:rgba(200,80,130,${0.3+Math.random()*0.4});left:${left}%;bottom:35%;pointer-events:none;z-index:99;animation:hf ${dur}s ease-out forwards;`;
+  document.body.appendChild(h);
+  setTimeout(() => h.remove(), dur * 1000);
+}
+
+const sty = document.createElement('style');
+sty.textContent = `@keyframes hf{0%{transform:translateY(0) scale(1);opacity:.8}100%{transform:translateY(-55vh) rotate(20deg) scale(.3);opacity:0}}`;
+document.head.appendChild(sty);
+</script>
+</body>
+</html>
